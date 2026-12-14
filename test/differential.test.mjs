@@ -4,6 +4,14 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { parseDiagram, SyntaxError } from '../web/lib/src/index.ts';
 
+function isGoAvailable() {
+  const probe = spawnSync('go', ['version'], { encoding: 'utf8' });
+  if (probe.error && probe.error.code === 'ENOENT') {
+    return false;
+  }
+  return true;
+}
+
 function runGoBatch(inputs) {
   const payload = inputs.map((s) => JSON.stringify(s)).join('\n') + '\n';
   const res = spawnSync('go', ['run', './test/internal/parsejson'], {
@@ -150,7 +158,11 @@ function generateCorpus() {
   return inputs;
 }
 
-test('Go and JavaScript parsers produce identical ASTs and identical error locations', () => {
+test('Go and JavaScript parsers produce identical ASTs and identical error locations', (t) => {
+  if (!isGoAvailable()) {
+    t.skip('Go toolchain not found on PATH; skipping Go/JS differential test');
+    return;
+  }
   const inputs = generateCorpus();
   const goResults = runGoBatch(inputs);
   assert.equal(goResults.length, inputs.length);
