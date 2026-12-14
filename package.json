@@ -1,10 +1,15 @@
 {
   "devDependencies": {
-    "peggy": "^5.1.1"
+    "peggy": "^5.1.1",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   },
   "scripts": {
     "generate": "peggy --format es -o web/lib/src/parser.ts grammar/arrowscript.pegjs && go run github.com/mna/pigeon@v1.3.0 -optimize-basic-latin -optimize-parser -o core/parser/parser.go grammar/arrowscript.peg",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --strict --noEmit"
   },
   "type": "module"
 }
