@@ -82,7 +82,7 @@ dev -> test : next [info]
 
 This is very much a work in progress. The grammar is defined and the parsers have been generated. Next steps are:
 
-- Test the parsers.
+- Expand parser tests as new syntax is added.
 - Build full flow from grammar to parser to AST to renderer.
 - Create the web playground.
 - Create the VSCode plugin.
@@ -90,3 +90,8 @@ This is very much a work in progress. The grammar is defined and the parsers hav
 ## 🤝 Contributing
 
 If Arrowscript sounds useful or fun, feel free to jump in! Help is welcome, whether with rendering, UI, testing, docs, or ideas.
+
+## Parser checks
+
+Run `npm ci` and `npm test` for the web parser, then `go test ./...` for Go.
+After editing both grammars, run `npm run generate` to rebuild both parsers.
