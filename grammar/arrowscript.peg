@@ -1,42 +1,123 @@
 {
 package parser
+
+import "strings"
 }
 
-File        <- _ DiagramDecl _ (NL Statement* LastLine?)? !.
+File        <- "\ufeff"? leading:LeadingLine* _ decl:DiagramDecl _ rest:RestLine* !. {
+	return &Diagram{
+		Type:        "diagram",
+		DiagramType: decl.(string),
+		Statements:  collectStatements(leading, rest),
+	}, nil
+}
 
-DiagramDecl <- "diagram:" _ DiagramType
+LeadingLine <- _ comment:Comment? _ NL {
+	return comment, nil
+}
 
-DiagramType <- "flow" / "tree" / "sequence"
+RestLine    <- NL line:Line {
+	return line, nil
+}
 
-Statement   <- LastLine NL
+DiagramDecl <- "diagram:" _ kind:DiagramType {
+	return kind.(string), nil
+}
 
-LastLine    <- _ (Comment / NodeDef / EdgeDef)? _
+DiagramType <- ("flow" / "tree" / "sequence") {
+	return string(c.text), nil
+}
 
-Comment     <- "#" (!NL .)*
+Line        <- _ stmt:Statement? _ {
+	return stmt, nil
+}
 
-NodeDef     <- Identifier _ "=" _ QuotedLabel
+Statement   <- Comment / IdentStmt / QuotedEdge
 
-EdgeDef     <- NodeRef _ Arrow _ NodeRef Label? Style?
+Comment     <- "#" [^\r\n]* {
+	return Comment{Type: "comment", Text: string(c.text)[1:]}, nil
+}
+
+IdentStmt   <- id:Identifier _ tail:IdentTail {
+	t := tail.(identTail)
+	if t.isNode {
+		return NodeDef{Type: "node", ID: id.(string), Label: *t.label}, nil
+	}
+	return EdgeDef{
+		Type:  "edge",
+		From:  id.(string),
+		To:    t.to,
+		Arrow: t.arrow,
+		Label: t.label,
+		Style: t.style,
+	}, nil
+}
+
+IdentTail   <- NodeTail / EdgeTail
+
+NodeTail    <- "=" _ label:QuotedLabel {
+	s := label.(string)
+	return identTail{isNode: true, label: &s}, nil
+}
+
+EdgeTail    <- arrow:Arrow _ to:NodeRef _ label:Label? style:Style? {
+	return identTail{
+		arrow: arrow.(string),
+		to:    to.(string),
+		label: optionalString(label),
+		style: optionalString(style),
+	}, nil
+}
+
+QuotedEdge  <- from:QuotedLabel _ tail:EdgeTail {
+	t := tail.(identTail)
+	return EdgeDef{
+		Type:  "edge",
+		From:  from.(string),
+		To:    t.to,
+		Arrow: t.arrow,
+		Label: t.label,
+		Style: t.style,
+	}, nil
+}
 
 NodeRef     <- Identifier / QuotedLabel
 
-Arrow       <- "->" / "<->"
+Arrow       <- ("->" / "<->") {
+	return string(c.text), nil
+}
 
-Label       <- _ ":" _ LabelText
+Label       <- ":" _ text:LabelText _ {
+	return text.(string), nil
+}
 
-Style       <- _ "[" StyleType "]"
+Style       <- "[" kind:StyleType "]" _ {
+	return kind.(string), nil
+}
 
-StyleType   <- "success" / "danger" / "warning" / "info" / "loop"
+StyleType   <- ("success" / "danger" / "warning" / "info" / "loop") {
+	return string(c.text), nil
+}
 
-QuotedLabel <- "\"" QuotedText "\""
+QuotedLabel <- "\"" raw:QuotedText "\"" {
+	return unescapeQuoted(raw.(string)), nil
+}
 
-QuotedText  <- (Escape / (!("\"" / NL) .))*
+QuotedText  <- (Escape / [^"\\\r\n]+ / "\\")* {
+	return string(c.text), nil
+}
 
-Escape      <- "\\\""
+Escape      <- "\\\\" / "\\\""
 
-LabelText   <- QuotedLabel / (!("[" / "\"" / NL) .)+
+LabelText   <- QuotedLabel / UnquotedLabel
 
-Identifier  <- [a-zA-Z_] [a-zA-Z0-9_]*
+UnquotedLabel <- [^["\r\n]+ {
+	return strings.TrimRight(string(c.text), " \t"), nil
+}
+
+Identifier  <- [\pL_] [\pL\pN_]* {
+	return string(c.text), nil
+}
 
 _           <- [ \t]*
 

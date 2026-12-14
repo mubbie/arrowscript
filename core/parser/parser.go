@@ -12,7 +12,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode"
 	"unicode/utf8"
 )
@@ -21,52 +20,126 @@ var g = &grammar{
 	rules: []*rule{
 		{
 			name: "File",
-			pos:  position{line: 5, col: 1, offset: 20},
-			expr: &seqExpr{
-				pos: position{line: 5, col: 16, offset: 35},
-				exprs: []any{
-					&ruleRefExpr{
-						pos:  position{line: 5, col: 16, offset: 35},
-						name: "_",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 5, col: 18, offset: 37},
-						name: "DiagramDecl",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 5, col: 30, offset: 49},
-						name: "_",
-					},
-					&zeroOrOneExpr{
-						pos: position{line: 5, col: 32, offset: 51},
-						expr: &seqExpr{
-							pos: position{line: 5, col: 33, offset: 52},
-							exprs: []any{
-								&ruleRefExpr{
-									pos:  position{line: 5, col: 33, offset: 52},
-									name: "NL",
-								},
-								&zeroOrMoreExpr{
-									pos: position{line: 5, col: 36, offset: 55},
-									expr: &ruleRefExpr{
-										pos:  position{line: 5, col: 36, offset: 55},
-										name: "Statement",
-									},
-								},
-								&zeroOrOneExpr{
-									pos: position{line: 5, col: 47, offset: 66},
-									expr: &ruleRefExpr{
-										pos:  position{line: 5, col: 47, offset: 66},
-										name: "LastLine",
-									},
+			pos:  position{line: 7, col: 1, offset: 38},
+			expr: &actionExpr{
+				pos: position{line: 7, col: 16, offset: 53},
+				run: (*parser).callonFile1,
+				expr: &seqExpr{
+					pos: position{line: 7, col: 16, offset: 53},
+					exprs: []any{
+						&zeroOrOneExpr{
+							pos: position{line: 7, col: 16, offset: 53},
+							expr: &litMatcher{
+								pos:        position{line: 7, col: 16, offset: 53},
+								val:        "\ufeff",
+								ignoreCase: false,
+								want:       "\"\\ufeff\"",
+							},
+						},
+						&labeledExpr{
+							pos:   position{line: 7, col: 26, offset: 63},
+							label: "leading",
+							expr: &zeroOrMoreExpr{
+								pos: position{line: 7, col: 34, offset: 71},
+								expr: &ruleRefExpr{
+									pos:  position{line: 7, col: 34, offset: 71},
+									name: "LeadingLine",
 								},
 							},
 						},
+						&ruleRefExpr{
+							pos:  position{line: 7, col: 47, offset: 84},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 7, col: 49, offset: 86},
+							label: "decl",
+							expr: &ruleRefExpr{
+								pos:  position{line: 7, col: 54, offset: 91},
+								name: "DiagramDecl",
+							},
+						},
+						&ruleRefExpr{
+							pos:  position{line: 7, col: 66, offset: 103},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 7, col: 68, offset: 105},
+							label: "rest",
+							expr: &zeroOrMoreExpr{
+								pos: position{line: 7, col: 73, offset: 110},
+								expr: &ruleRefExpr{
+									pos:  position{line: 7, col: 73, offset: 110},
+									name: "RestLine",
+								},
+							},
+						},
+						&notExpr{
+							pos: position{line: 7, col: 83, offset: 120},
+							expr: &anyMatcher{
+								line: 7, col: 84, offset: 121,
+							},
+						},
 					},
-					&notExpr{
-						pos: position{line: 5, col: 59, offset: 78},
-						expr: &anyMatcher{
-							line: 5, col: 60, offset: 79,
+				},
+			},
+		},
+		{
+			name: "LeadingLine",
+			pos:  position{line: 15, col: 1, offset: 259},
+			expr: &actionExpr{
+				pos: position{line: 15, col: 16, offset: 274},
+				run: (*parser).callonLeadingLine1,
+				expr: &seqExpr{
+					pos: position{line: 15, col: 16, offset: 274},
+					exprs: []any{
+						&ruleRefExpr{
+							pos:  position{line: 15, col: 16, offset: 274},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 15, col: 18, offset: 276},
+							label: "comment",
+							expr: &zeroOrOneExpr{
+								pos: position{line: 15, col: 26, offset: 284},
+								expr: &ruleRefExpr{
+									pos:  position{line: 15, col: 26, offset: 284},
+									name: "Comment",
+								},
+							},
+						},
+						&ruleRefExpr{
+							pos:  position{line: 15, col: 35, offset: 293},
+							name: "_",
+						},
+						&ruleRefExpr{
+							pos:  position{line: 15, col: 37, offset: 295},
+							name: "NL",
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "RestLine",
+			pos:  position{line: 19, col: 1, offset: 324},
+			expr: &actionExpr{
+				pos: position{line: 19, col: 16, offset: 339},
+				run: (*parser).callonRestLine1,
+				expr: &seqExpr{
+					pos: position{line: 19, col: 16, offset: 339},
+					exprs: []any{
+						&ruleRefExpr{
+							pos:  position{line: 19, col: 16, offset: 339},
+							name: "NL",
+						},
+						&labeledExpr{
+							pos:   position{line: 19, col: 19, offset: 342},
+							label: "line",
+							expr: &ruleRefExpr{
+								pos:  position{line: 19, col: 24, offset: 347},
+								name: "Line",
+							},
 						},
 					},
 				},
@@ -74,134 +147,282 @@ var g = &grammar{
 		},
 		{
 			name: "DiagramDecl",
-			pos:  position{line: 7, col: 1, offset: 82},
-			expr: &seqExpr{
-				pos: position{line: 7, col: 16, offset: 97},
-				exprs: []any{
-					&litMatcher{
-						pos:        position{line: 7, col: 16, offset: 97},
-						val:        "diagram:",
-						ignoreCase: false,
-						want:       "\"diagram:\"",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 7, col: 27, offset: 108},
-						name: "_",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 7, col: 29, offset: 110},
-						name: "DiagramType",
+			pos:  position{line: 23, col: 1, offset: 375},
+			expr: &actionExpr{
+				pos: position{line: 23, col: 16, offset: 390},
+				run: (*parser).callonDiagramDecl1,
+				expr: &seqExpr{
+					pos: position{line: 23, col: 16, offset: 390},
+					exprs: []any{
+						&litMatcher{
+							pos:        position{line: 23, col: 16, offset: 390},
+							val:        "diagram:",
+							ignoreCase: false,
+							want:       "\"diagram:\"",
+						},
+						&ruleRefExpr{
+							pos:  position{line: 23, col: 27, offset: 401},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 23, col: 29, offset: 403},
+							label: "kind",
+							expr: &ruleRefExpr{
+								pos:  position{line: 23, col: 34, offset: 408},
+								name: "DiagramType",
+							},
+						},
 					},
 				},
 			},
 		},
 		{
 			name: "DiagramType",
-			pos:  position{line: 9, col: 1, offset: 123},
-			expr: &choiceExpr{
-				pos: position{line: 9, col: 16, offset: 138},
-				alternatives: []any{
-					&litMatcher{
-						pos:        position{line: 9, col: 16, offset: 138},
-						val:        "flow",
-						ignoreCase: false,
-						want:       "\"flow\"",
+			pos:  position{line: 27, col: 1, offset: 452},
+			expr: &actionExpr{
+				pos: position{line: 27, col: 16, offset: 467},
+				run: (*parser).callonDiagramType1,
+				expr: &choiceExpr{
+					pos: position{line: 27, col: 17, offset: 468},
+					alternatives: []any{
+						&litMatcher{
+							pos:        position{line: 27, col: 17, offset: 468},
+							val:        "flow",
+							ignoreCase: false,
+							want:       "\"flow\"",
+						},
+						&litMatcher{
+							pos:        position{line: 27, col: 26, offset: 477},
+							val:        "tree",
+							ignoreCase: false,
+							want:       "\"tree\"",
+						},
+						&litMatcher{
+							pos:        position{line: 27, col: 35, offset: 486},
+							val:        "sequence",
+							ignoreCase: false,
+							want:       "\"sequence\"",
+						},
 					},
-					&litMatcher{
-						pos:        position{line: 9, col: 25, offset: 147},
-						val:        "tree",
-						ignoreCase: false,
-						want:       "\"tree\"",
-					},
-					&litMatcher{
-						pos:        position{line: 9, col: 34, offset: 156},
-						val:        "sequence",
-						ignoreCase: false,
-						want:       "\"sequence\"",
+				},
+			},
+		},
+		{
+			name: "Line",
+			pos:  position{line: 31, col: 1, offset: 531},
+			expr: &actionExpr{
+				pos: position{line: 31, col: 16, offset: 546},
+				run: (*parser).callonLine1,
+				expr: &seqExpr{
+					pos: position{line: 31, col: 16, offset: 546},
+					exprs: []any{
+						&ruleRefExpr{
+							pos:  position{line: 31, col: 16, offset: 546},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 31, col: 18, offset: 548},
+							label: "stmt",
+							expr: &zeroOrOneExpr{
+								pos: position{line: 31, col: 23, offset: 553},
+								expr: &ruleRefExpr{
+									pos:  position{line: 31, col: 23, offset: 553},
+									name: "Statement",
+								},
+							},
+						},
+						&ruleRefExpr{
+							pos:  position{line: 31, col: 34, offset: 564},
+							name: "_",
+						},
 					},
 				},
 			},
 		},
 		{
 			name: "Statement",
-			pos:  position{line: 11, col: 1, offset: 168},
-			expr: &seqExpr{
-				pos: position{line: 11, col: 16, offset: 183},
-				exprs: []any{
+			pos:  position{line: 35, col: 1, offset: 589},
+			expr: &choiceExpr{
+				pos: position{line: 35, col: 16, offset: 604},
+				alternatives: []any{
 					&ruleRefExpr{
-						pos:  position{line: 11, col: 16, offset: 183},
-						name: "LastLine",
+						pos:  position{line: 35, col: 16, offset: 604},
+						name: "Comment",
 					},
 					&ruleRefExpr{
-						pos:  position{line: 11, col: 25, offset: 192},
-						name: "NL",
-					},
-				},
-			},
-		},
-		{
-			name: "LastLine",
-			pos:  position{line: 13, col: 1, offset: 196},
-			expr: &seqExpr{
-				pos: position{line: 13, col: 16, offset: 211},
-				exprs: []any{
-					&ruleRefExpr{
-						pos:  position{line: 13, col: 16, offset: 211},
-						name: "_",
-					},
-					&zeroOrOneExpr{
-						pos: position{line: 13, col: 18, offset: 213},
-						expr: &choiceExpr{
-							pos: position{line: 13, col: 19, offset: 214},
-							alternatives: []any{
-								&ruleRefExpr{
-									pos:  position{line: 13, col: 19, offset: 214},
-									name: "Comment",
-								},
-								&ruleRefExpr{
-									pos:  position{line: 13, col: 29, offset: 224},
-									name: "NodeDef",
-								},
-								&ruleRefExpr{
-									pos:  position{line: 13, col: 39, offset: 234},
-									name: "EdgeDef",
-								},
-							},
-						},
+						pos:  position{line: 35, col: 26, offset: 614},
+						name: "IdentStmt",
 					},
 					&ruleRefExpr{
-						pos:  position{line: 13, col: 49, offset: 244},
-						name: "_",
+						pos:  position{line: 35, col: 38, offset: 626},
+						name: "QuotedEdge",
 					},
 				},
 			},
 		},
 		{
 			name: "Comment",
-			pos:  position{line: 15, col: 1, offset: 247},
-			expr: &seqExpr{
-				pos: position{line: 15, col: 16, offset: 262},
-				exprs: []any{
-					&litMatcher{
-						pos:        position{line: 15, col: 16, offset: 262},
-						val:        "#",
-						ignoreCase: false,
-						want:       "\"#\"",
+			pos:  position{line: 37, col: 1, offset: 638},
+			expr: &actionExpr{
+				pos: position{line: 37, col: 16, offset: 653},
+				run: (*parser).callonComment1,
+				expr: &seqExpr{
+					pos: position{line: 37, col: 16, offset: 653},
+					exprs: []any{
+						&litMatcher{
+							pos:        position{line: 37, col: 16, offset: 653},
+							val:        "#",
+							ignoreCase: false,
+							want:       "\"#\"",
+						},
+						&zeroOrMoreExpr{
+							pos: position{line: 37, col: 20, offset: 657},
+							expr: &charClassMatcher{
+								pos:             position{line: 37, col: 20, offset: 657},
+								val:             "[^\\r\\n]",
+								chars:           []rune{'\r', '\n'},
+								basicLatinChars: [128]bool{false, false, false, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+								ignoreCase:      false,
+								inverted:        true,
+							},
+						},
 					},
-					&zeroOrMoreExpr{
-						pos: position{line: 15, col: 20, offset: 266},
-						expr: &seqExpr{
-							pos: position{line: 15, col: 21, offset: 267},
-							exprs: []any{
-								&notExpr{
-									pos: position{line: 15, col: 21, offset: 267},
-									expr: &ruleRefExpr{
-										pos:  position{line: 15, col: 22, offset: 268},
-										name: "NL",
-									},
+				},
+			},
+		},
+		{
+			name: "IdentStmt",
+			pos:  position{line: 41, col: 1, offset: 735},
+			expr: &actionExpr{
+				pos: position{line: 41, col: 16, offset: 750},
+				run: (*parser).callonIdentStmt1,
+				expr: &seqExpr{
+					pos: position{line: 41, col: 16, offset: 750},
+					exprs: []any{
+						&labeledExpr{
+							pos:   position{line: 41, col: 16, offset: 750},
+							label: "id",
+							expr: &ruleRefExpr{
+								pos:  position{line: 41, col: 19, offset: 753},
+								name: "Identifier",
+							},
+						},
+						&ruleRefExpr{
+							pos:  position{line: 41, col: 30, offset: 764},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 41, col: 32, offset: 766},
+							label: "tail",
+							expr: &ruleRefExpr{
+								pos:  position{line: 41, col: 37, offset: 771},
+								name: "IdentTail",
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "IdentTail",
+			pos:  position{line: 56, col: 1, offset: 1030},
+			expr: &choiceExpr{
+				pos: position{line: 56, col: 16, offset: 1045},
+				alternatives: []any{
+					&ruleRefExpr{
+						pos:  position{line: 56, col: 16, offset: 1045},
+						name: "NodeTail",
+					},
+					&ruleRefExpr{
+						pos:  position{line: 56, col: 27, offset: 1056},
+						name: "EdgeTail",
+					},
+				},
+			},
+		},
+		{
+			name: "NodeTail",
+			pos:  position{line: 58, col: 1, offset: 1066},
+			expr: &actionExpr{
+				pos: position{line: 58, col: 16, offset: 1081},
+				run: (*parser).callonNodeTail1,
+				expr: &seqExpr{
+					pos: position{line: 58, col: 16, offset: 1081},
+					exprs: []any{
+						&litMatcher{
+							pos:        position{line: 58, col: 16, offset: 1081},
+							val:        "=",
+							ignoreCase: false,
+							want:       "\"=\"",
+						},
+						&ruleRefExpr{
+							pos:  position{line: 58, col: 20, offset: 1085},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 58, col: 22, offset: 1087},
+							label: "label",
+							expr: &ruleRefExpr{
+								pos:  position{line: 58, col: 28, offset: 1093},
+								name: "QuotedLabel",
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "EdgeTail",
+			pos:  position{line: 63, col: 1, offset: 1179},
+			expr: &actionExpr{
+				pos: position{line: 63, col: 16, offset: 1194},
+				run: (*parser).callonEdgeTail1,
+				expr: &seqExpr{
+					pos: position{line: 63, col: 16, offset: 1194},
+					exprs: []any{
+						&labeledExpr{
+							pos:   position{line: 63, col: 16, offset: 1194},
+							label: "arrow",
+							expr: &ruleRefExpr{
+								pos:  position{line: 63, col: 22, offset: 1200},
+								name: "Arrow",
+							},
+						},
+						&ruleRefExpr{
+							pos:  position{line: 63, col: 28, offset: 1206},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 63, col: 30, offset: 1208},
+							label: "to",
+							expr: &ruleRefExpr{
+								pos:  position{line: 63, col: 33, offset: 1211},
+								name: "NodeRef",
+							},
+						},
+						&ruleRefExpr{
+							pos:  position{line: 63, col: 41, offset: 1219},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 63, col: 43, offset: 1221},
+							label: "label",
+							expr: &zeroOrOneExpr{
+								pos: position{line: 63, col: 49, offset: 1227},
+								expr: &ruleRefExpr{
+									pos:  position{line: 63, col: 49, offset: 1227},
+									name: "Label",
 								},
-								&anyMatcher{
-									line: 15, col: 25, offset: 271,
+							},
+						},
+						&labeledExpr{
+							pos:   position{line: 63, col: 56, offset: 1234},
+							label: "style",
+							expr: &zeroOrOneExpr{
+								pos: position{line: 63, col: 62, offset: 1240},
+								expr: &ruleRefExpr{
+									pos:  position{line: 63, col: 62, offset: 1240},
+									name: "Style",
 								},
 							},
 						},
@@ -210,74 +431,33 @@ var g = &grammar{
 			},
 		},
 		{
-			name: "NodeDef",
-			pos:  position{line: 17, col: 1, offset: 276},
-			expr: &seqExpr{
-				pos: position{line: 17, col: 16, offset: 291},
-				exprs: []any{
-					&ruleRefExpr{
-						pos:  position{line: 17, col: 16, offset: 291},
-						name: "Identifier",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 17, col: 27, offset: 302},
-						name: "_",
-					},
-					&litMatcher{
-						pos:        position{line: 17, col: 29, offset: 304},
-						val:        "=",
-						ignoreCase: false,
-						want:       "\"=\"",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 17, col: 33, offset: 308},
-						name: "_",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 17, col: 35, offset: 310},
-						name: "QuotedLabel",
-					},
-				},
-			},
-		},
-		{
-			name: "EdgeDef",
-			pos:  position{line: 19, col: 1, offset: 323},
-			expr: &seqExpr{
-				pos: position{line: 19, col: 16, offset: 338},
-				exprs: []any{
-					&ruleRefExpr{
-						pos:  position{line: 19, col: 16, offset: 338},
-						name: "NodeRef",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 19, col: 24, offset: 346},
-						name: "_",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 19, col: 26, offset: 348},
-						name: "Arrow",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 19, col: 32, offset: 354},
-						name: "_",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 19, col: 34, offset: 356},
-						name: "NodeRef",
-					},
-					&zeroOrOneExpr{
-						pos: position{line: 19, col: 42, offset: 364},
-						expr: &ruleRefExpr{
-							pos:  position{line: 19, col: 42, offset: 364},
-							name: "Label",
+			name: "QuotedEdge",
+			pos:  position{line: 72, col: 1, offset: 1390},
+			expr: &actionExpr{
+				pos: position{line: 72, col: 16, offset: 1405},
+				run: (*parser).callonQuotedEdge1,
+				expr: &seqExpr{
+					pos: position{line: 72, col: 16, offset: 1405},
+					exprs: []any{
+						&labeledExpr{
+							pos:   position{line: 72, col: 16, offset: 1405},
+							label: "from",
+							expr: &ruleRefExpr{
+								pos:  position{line: 72, col: 21, offset: 1410},
+								name: "QuotedLabel",
+							},
 						},
-					},
-					&zeroOrOneExpr{
-						pos: position{line: 19, col: 49, offset: 371},
-						expr: &ruleRefExpr{
-							pos:  position{line: 19, col: 49, offset: 371},
-							name: "Style",
+						&ruleRefExpr{
+							pos:  position{line: 72, col: 33, offset: 1422},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 72, col: 35, offset: 1424},
+							label: "tail",
+							expr: &ruleRefExpr{
+								pos:  position{line: 72, col: 40, offset: 1429},
+								name: "EdgeTail",
+							},
 						},
 					},
 				},
@@ -285,16 +465,16 @@ var g = &grammar{
 		},
 		{
 			name: "NodeRef",
-			pos:  position{line: 21, col: 1, offset: 379},
+			pos:  position{line: 84, col: 1, offset: 1601},
 			expr: &choiceExpr{
-				pos: position{line: 21, col: 16, offset: 394},
+				pos: position{line: 84, col: 16, offset: 1616},
 				alternatives: []any{
 					&ruleRefExpr{
-						pos:  position{line: 21, col: 16, offset: 394},
+						pos:  position{line: 84, col: 16, offset: 1616},
 						name: "Identifier",
 					},
 					&ruleRefExpr{
-						pos:  position{line: 21, col: 29, offset: 407},
+						pos:  position{line: 84, col: 29, offset: 1629},
 						name: "QuotedLabel",
 					},
 				},
@@ -302,181 +482,208 @@ var g = &grammar{
 		},
 		{
 			name: "Arrow",
-			pos:  position{line: 23, col: 1, offset: 420},
-			expr: &choiceExpr{
-				pos: position{line: 23, col: 16, offset: 435},
-				alternatives: []any{
-					&litMatcher{
-						pos:        position{line: 23, col: 16, offset: 435},
-						val:        "->",
-						ignoreCase: false,
-						want:       "\"->\"",
-					},
-					&litMatcher{
-						pos:        position{line: 23, col: 23, offset: 442},
-						val:        "<->",
-						ignoreCase: false,
-						want:       "\"<->\"",
+			pos:  position{line: 86, col: 1, offset: 1642},
+			expr: &actionExpr{
+				pos: position{line: 86, col: 16, offset: 1657},
+				run: (*parser).callonArrow1,
+				expr: &choiceExpr{
+					pos: position{line: 86, col: 17, offset: 1658},
+					alternatives: []any{
+						&litMatcher{
+							pos:        position{line: 86, col: 17, offset: 1658},
+							val:        "->",
+							ignoreCase: false,
+							want:       "\"->\"",
+						},
+						&litMatcher{
+							pos:        position{line: 86, col: 24, offset: 1665},
+							val:        "<->",
+							ignoreCase: false,
+							want:       "\"<->\"",
+						},
 					},
 				},
 			},
 		},
 		{
 			name: "Label",
-			pos:  position{line: 25, col: 1, offset: 449},
-			expr: &seqExpr{
-				pos: position{line: 25, col: 16, offset: 464},
-				exprs: []any{
-					&ruleRefExpr{
-						pos:  position{line: 25, col: 16, offset: 464},
-						name: "_",
-					},
-					&litMatcher{
-						pos:        position{line: 25, col: 18, offset: 466},
-						val:        ":",
-						ignoreCase: false,
-						want:       "\":\"",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 25, col: 22, offset: 470},
-						name: "_",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 25, col: 24, offset: 472},
-						name: "LabelText",
+			pos:  position{line: 90, col: 1, offset: 1705},
+			expr: &actionExpr{
+				pos: position{line: 90, col: 16, offset: 1720},
+				run: (*parser).callonLabel1,
+				expr: &seqExpr{
+					pos: position{line: 90, col: 16, offset: 1720},
+					exprs: []any{
+						&litMatcher{
+							pos:        position{line: 90, col: 16, offset: 1720},
+							val:        ":",
+							ignoreCase: false,
+							want:       "\":\"",
+						},
+						&ruleRefExpr{
+							pos:  position{line: 90, col: 20, offset: 1724},
+							name: "_",
+						},
+						&labeledExpr{
+							pos:   position{line: 90, col: 22, offset: 1726},
+							label: "text",
+							expr: &ruleRefExpr{
+								pos:  position{line: 90, col: 27, offset: 1731},
+								name: "LabelText",
+							},
+						},
+						&ruleRefExpr{
+							pos:  position{line: 90, col: 37, offset: 1741},
+							name: "_",
+						},
 					},
 				},
 			},
 		},
 		{
 			name: "Style",
-			pos:  position{line: 27, col: 1, offset: 483},
-			expr: &seqExpr{
-				pos: position{line: 27, col: 16, offset: 498},
-				exprs: []any{
-					&ruleRefExpr{
-						pos:  position{line: 27, col: 16, offset: 498},
-						name: "_",
-					},
-					&litMatcher{
-						pos:        position{line: 27, col: 18, offset: 500},
-						val:        "[",
-						ignoreCase: false,
-						want:       "\"[\"",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 27, col: 22, offset: 504},
-						name: "StyleType",
-					},
-					&litMatcher{
-						pos:        position{line: 27, col: 32, offset: 514},
-						val:        "]",
-						ignoreCase: false,
-						want:       "\"]\"",
+			pos:  position{line: 94, col: 1, offset: 1775},
+			expr: &actionExpr{
+				pos: position{line: 94, col: 16, offset: 1790},
+				run: (*parser).callonStyle1,
+				expr: &seqExpr{
+					pos: position{line: 94, col: 16, offset: 1790},
+					exprs: []any{
+						&litMatcher{
+							pos:        position{line: 94, col: 16, offset: 1790},
+							val:        "[",
+							ignoreCase: false,
+							want:       "\"[\"",
+						},
+						&labeledExpr{
+							pos:   position{line: 94, col: 20, offset: 1794},
+							label: "kind",
+							expr: &ruleRefExpr{
+								pos:  position{line: 94, col: 25, offset: 1799},
+								name: "StyleType",
+							},
+						},
+						&litMatcher{
+							pos:        position{line: 94, col: 35, offset: 1809},
+							val:        "]",
+							ignoreCase: false,
+							want:       "\"]\"",
+						},
+						&ruleRefExpr{
+							pos:  position{line: 94, col: 39, offset: 1813},
+							name: "_",
+						},
 					},
 				},
 			},
 		},
 		{
 			name: "StyleType",
-			pos:  position{line: 29, col: 1, offset: 519},
-			expr: &choiceExpr{
-				pos: position{line: 29, col: 16, offset: 534},
-				alternatives: []any{
-					&litMatcher{
-						pos:        position{line: 29, col: 16, offset: 534},
-						val:        "success",
-						ignoreCase: false,
-						want:       "\"success\"",
-					},
-					&litMatcher{
-						pos:        position{line: 29, col: 28, offset: 546},
-						val:        "danger",
-						ignoreCase: false,
-						want:       "\"danger\"",
-					},
-					&litMatcher{
-						pos:        position{line: 29, col: 39, offset: 557},
-						val:        "warning",
-						ignoreCase: false,
-						want:       "\"warning\"",
-					},
-					&litMatcher{
-						pos:        position{line: 29, col: 51, offset: 569},
-						val:        "info",
-						ignoreCase: false,
-						want:       "\"info\"",
-					},
-					&litMatcher{
-						pos:        position{line: 29, col: 60, offset: 578},
-						val:        "loop",
-						ignoreCase: false,
-						want:       "\"loop\"",
+			pos:  position{line: 98, col: 1, offset: 1847},
+			expr: &actionExpr{
+				pos: position{line: 98, col: 16, offset: 1862},
+				run: (*parser).callonStyleType1,
+				expr: &choiceExpr{
+					pos: position{line: 98, col: 17, offset: 1863},
+					alternatives: []any{
+						&litMatcher{
+							pos:        position{line: 98, col: 17, offset: 1863},
+							val:        "success",
+							ignoreCase: false,
+							want:       "\"success\"",
+						},
+						&litMatcher{
+							pos:        position{line: 98, col: 29, offset: 1875},
+							val:        "danger",
+							ignoreCase: false,
+							want:       "\"danger\"",
+						},
+						&litMatcher{
+							pos:        position{line: 98, col: 40, offset: 1886},
+							val:        "warning",
+							ignoreCase: false,
+							want:       "\"warning\"",
+						},
+						&litMatcher{
+							pos:        position{line: 98, col: 52, offset: 1898},
+							val:        "info",
+							ignoreCase: false,
+							want:       "\"info\"",
+						},
+						&litMatcher{
+							pos:        position{line: 98, col: 61, offset: 1907},
+							val:        "loop",
+							ignoreCase: false,
+							want:       "\"loop\"",
+						},
 					},
 				},
 			},
 		},
 		{
 			name: "QuotedLabel",
-			pos:  position{line: 31, col: 1, offset: 586},
-			expr: &seqExpr{
-				pos: position{line: 31, col: 16, offset: 601},
-				exprs: []any{
-					&litMatcher{
-						pos:        position{line: 31, col: 16, offset: 601},
-						val:        "\"",
-						ignoreCase: false,
-						want:       "\"\\\"\"",
-					},
-					&ruleRefExpr{
-						pos:  position{line: 31, col: 21, offset: 606},
-						name: "QuotedText",
-					},
-					&litMatcher{
-						pos:        position{line: 31, col: 32, offset: 617},
-						val:        "\"",
-						ignoreCase: false,
-						want:       "\"\\\"\"",
+			pos:  position{line: 102, col: 1, offset: 1948},
+			expr: &actionExpr{
+				pos: position{line: 102, col: 16, offset: 1963},
+				run: (*parser).callonQuotedLabel1,
+				expr: &seqExpr{
+					pos: position{line: 102, col: 16, offset: 1963},
+					exprs: []any{
+						&litMatcher{
+							pos:        position{line: 102, col: 16, offset: 1963},
+							val:        "\"",
+							ignoreCase: false,
+							want:       "\"\\\"\"",
+						},
+						&labeledExpr{
+							pos:   position{line: 102, col: 21, offset: 1968},
+							label: "raw",
+							expr: &ruleRefExpr{
+								pos:  position{line: 102, col: 25, offset: 1972},
+								name: "QuotedText",
+							},
+						},
+						&litMatcher{
+							pos:        position{line: 102, col: 36, offset: 1983},
+							val:        "\"",
+							ignoreCase: false,
+							want:       "\"\\\"\"",
+						},
 					},
 				},
 			},
 		},
 		{
 			name: "QuotedText",
-			pos:  position{line: 33, col: 1, offset: 623},
-			expr: &zeroOrMoreExpr{
-				pos: position{line: 33, col: 16, offset: 638},
-				expr: &choiceExpr{
-					pos: position{line: 33, col: 17, offset: 639},
-					alternatives: []any{
-						&ruleRefExpr{
-							pos:  position{line: 33, col: 17, offset: 639},
-							name: "Escape",
-						},
-						&seqExpr{
-							pos: position{line: 33, col: 27, offset: 649},
-							exprs: []any{
-								&notExpr{
-									pos: position{line: 33, col: 27, offset: 649},
-									expr: &choiceExpr{
-										pos: position{line: 33, col: 29, offset: 651},
-										alternatives: []any{
-											&litMatcher{
-												pos:        position{line: 33, col: 29, offset: 651},
-												val:        "\"",
-												ignoreCase: false,
-												want:       "\"\\\"\"",
-											},
-											&ruleRefExpr{
-												pos:  position{line: 33, col: 36, offset: 658},
-												name: "NL",
-											},
-										},
-									},
+			pos:  position{line: 106, col: 1, offset: 2035},
+			expr: &actionExpr{
+				pos: position{line: 106, col: 16, offset: 2050},
+				run: (*parser).callonQuotedText1,
+				expr: &zeroOrMoreExpr{
+					pos: position{line: 106, col: 16, offset: 2050},
+					expr: &choiceExpr{
+						pos: position{line: 106, col: 17, offset: 2051},
+						alternatives: []any{
+							&ruleRefExpr{
+								pos:  position{line: 106, col: 17, offset: 2051},
+								name: "Escape",
+							},
+							&oneOrMoreExpr{
+								pos: position{line: 106, col: 26, offset: 2060},
+								expr: &charClassMatcher{
+									pos:             position{line: 106, col: 26, offset: 2060},
+									val:             "[^\"\\\\\\r\\n]",
+									chars:           []rune{'"', '\\', '\r', '\n'},
+									basicLatinChars: [128]bool{false, false, false, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+									ignoreCase:      false,
+									inverted:        true,
 								},
-								&anyMatcher{
-									line: 33, col: 40, offset: 662,
-								},
+							},
+							&litMatcher{
+								pos:        position{line: 106, col: 40, offset: 2074},
+								val:        "\\",
+								ignoreCase: false,
+								want:       "\"\\\\\"",
 							},
 						},
 					},
@@ -485,56 +692,89 @@ var g = &grammar{
 		},
 		{
 			name: "Escape",
-			pos:  position{line: 35, col: 1, offset: 668},
-			expr: &litMatcher{
-				pos:        position{line: 35, col: 16, offset: 683},
-				val:        "\\\"",
-				ignoreCase: false,
-				want:       "\"\\\\\\\"\"",
+			pos:  position{line: 110, col: 1, offset: 2114},
+			expr: &choiceExpr{
+				pos: position{line: 110, col: 16, offset: 2129},
+				alternatives: []any{
+					&litMatcher{
+						pos:        position{line: 110, col: 16, offset: 2129},
+						val:        "\\\\",
+						ignoreCase: false,
+						want:       "\"\\\\\\\\\"",
+					},
+					&litMatcher{
+						pos:        position{line: 110, col: 25, offset: 2138},
+						val:        "\\\"",
+						ignoreCase: false,
+						want:       "\"\\\\\\\"\"",
+					},
+				},
 			},
 		},
 		{
 			name: "LabelText",
-			pos:  position{line: 37, col: 1, offset: 691},
+			pos:  position{line: 112, col: 1, offset: 2146},
 			expr: &choiceExpr{
-				pos: position{line: 37, col: 16, offset: 706},
+				pos: position{line: 112, col: 16, offset: 2161},
 				alternatives: []any{
 					&ruleRefExpr{
-						pos:  position{line: 37, col: 16, offset: 706},
+						pos:  position{line: 112, col: 16, offset: 2161},
 						name: "QuotedLabel",
 					},
-					&oneOrMoreExpr{
-						pos: position{line: 37, col: 30, offset: 720},
-						expr: &seqExpr{
-							pos: position{line: 37, col: 31, offset: 721},
-							exprs: []any{
-								&notExpr{
-									pos: position{line: 37, col: 31, offset: 721},
-									expr: &choiceExpr{
-										pos: position{line: 37, col: 33, offset: 723},
-										alternatives: []any{
-											&litMatcher{
-												pos:        position{line: 37, col: 33, offset: 723},
-												val:        "[",
-												ignoreCase: false,
-												want:       "\"[\"",
-											},
-											&litMatcher{
-												pos:        position{line: 37, col: 39, offset: 729},
-												val:        "\"",
-												ignoreCase: false,
-												want:       "\"\\\"\"",
-											},
-											&ruleRefExpr{
-												pos:  position{line: 37, col: 46, offset: 736},
-												name: "NL",
-											},
-										},
-									},
-								},
-								&anyMatcher{
-									line: 37, col: 50, offset: 740,
-								},
+					&ruleRefExpr{
+						pos:  position{line: 112, col: 30, offset: 2175},
+						name: "UnquotedLabel",
+					},
+				},
+			},
+		},
+		{
+			name: "UnquotedLabel",
+			pos:  position{line: 114, col: 1, offset: 2190},
+			expr: &actionExpr{
+				pos: position{line: 114, col: 18, offset: 2207},
+				run: (*parser).callonUnquotedLabel1,
+				expr: &oneOrMoreExpr{
+					pos: position{line: 114, col: 18, offset: 2207},
+					expr: &charClassMatcher{
+						pos:             position{line: 114, col: 18, offset: 2207},
+						val:             "[^[\"\\r\\n]",
+						chars:           []rune{'[', '"', '\r', '\n'},
+						basicLatinChars: [128]bool{false, false, false, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+						ignoreCase:      false,
+						inverted:        true,
+					},
+				},
+			},
+		},
+		{
+			name: "Identifier",
+			pos:  position{line: 118, col: 1, offset: 2277},
+			expr: &actionExpr{
+				pos: position{line: 118, col: 16, offset: 2292},
+				run: (*parser).callonIdentifier1,
+				expr: &seqExpr{
+					pos: position{line: 118, col: 16, offset: 2292},
+					exprs: []any{
+						&charClassMatcher{
+							pos:             position{line: 118, col: 16, offset: 2292},
+							val:             "[\\pL_]",
+							chars:           []rune{'_'},
+							classes:         []*unicode.RangeTable{rangeTable("L")},
+							basicLatinChars: [128]bool{false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false},
+							ignoreCase:      false,
+							inverted:        false,
+						},
+						&zeroOrMoreExpr{
+							pos: position{line: 118, col: 23, offset: 2299},
+							expr: &charClassMatcher{
+								pos:             position{line: 118, col: 23, offset: 2299},
+								val:             "[\\pL\\pN_]",
+								chars:           []rune{'_'},
+								classes:         []*unicode.RangeTable{rangeTable("L"), rangeTable("N")},
+								basicLatinChars: [128]bool{false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false},
+								ignoreCase:      false,
+								inverted:        false,
 							},
 						},
 					},
@@ -542,61 +782,34 @@ var g = &grammar{
 			},
 		},
 		{
-			name: "Identifier",
-			pos:  position{line: 39, col: 1, offset: 745},
-			expr: &seqExpr{
-				pos: position{line: 39, col: 16, offset: 760},
-				exprs: []any{
-					&charClassMatcher{
-						pos:        position{line: 39, col: 16, offset: 760},
-						val:        "[a-zA-Z_]",
-						chars:      []rune{'_'},
-						ranges:     []rune{'a', 'z', 'A', 'Z'},
-						ignoreCase: false,
-						inverted:   false,
-					},
-					&zeroOrMoreExpr{
-						pos: position{line: 39, col: 26, offset: 770},
-						expr: &charClassMatcher{
-							pos:        position{line: 39, col: 26, offset: 770},
-							val:        "[a-zA-Z0-9_]",
-							chars:      []rune{'_'},
-							ranges:     []rune{'a', 'z', 'A', 'Z', '0', '9'},
-							ignoreCase: false,
-							inverted:   false,
-						},
-					},
-				},
-			},
-		},
-		{
 			name: "_",
-			pos:  position{line: 41, col: 1, offset: 785},
+			pos:  position{line: 122, col: 1, offset: 2343},
 			expr: &zeroOrMoreExpr{
-				pos: position{line: 41, col: 16, offset: 800},
+				pos: position{line: 122, col: 16, offset: 2358},
 				expr: &charClassMatcher{
-					pos:        position{line: 41, col: 16, offset: 800},
-					val:        "[ \\t]",
-					chars:      []rune{' ', '\t'},
-					ignoreCase: false,
-					inverted:   false,
+					pos:             position{line: 122, col: 16, offset: 2358},
+					val:             "[ \\t]",
+					chars:           []rune{' ', '\t'},
+					basicLatinChars: [128]bool{false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+					ignoreCase:      false,
+					inverted:        false,
 				},
 			},
 		},
 		{
 			name: "NL",
-			pos:  position{line: 43, col: 1, offset: 808},
+			pos:  position{line: 124, col: 1, offset: 2366},
 			expr: &choiceExpr{
-				pos: position{line: 43, col: 16, offset: 823},
+				pos: position{line: 124, col: 16, offset: 2381},
 				alternatives: []any{
 					&litMatcher{
-						pos:        position{line: 43, col: 16, offset: 823},
+						pos:        position{line: 124, col: 16, offset: 2381},
 						val:        "\r\n",
 						ignoreCase: false,
 						want:       "\"\\r\\n\"",
 					},
 					&litMatcher{
-						pos:        position{line: 43, col: 25, offset: 832},
+						pos:        position{line: 124, col: 25, offset: 2390},
 						val:        "\n",
 						ignoreCase: false,
 						want:       "\"\\n\"",
@@ -605,6 +818,225 @@ var g = &grammar{
 			},
 		},
 	},
+}
+
+func (c *current) onFile1(leading, decl, rest any) (any, error) {
+	return &Diagram{
+		Type:        "diagram",
+		DiagramType: decl.(string),
+		Statements:  collectStatements(leading, rest),
+	}, nil
+}
+
+func (p *parser) callonFile1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onFile1(stack["leading"], stack["decl"], stack["rest"])
+}
+
+func (c *current) onLeadingLine1(comment any) (any, error) {
+	return comment, nil
+}
+
+func (p *parser) callonLeadingLine1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onLeadingLine1(stack["comment"])
+}
+
+func (c *current) onRestLine1(line any) (any, error) {
+	return line, nil
+}
+
+func (p *parser) callonRestLine1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onRestLine1(stack["line"])
+}
+
+func (c *current) onDiagramDecl1(kind any) (any, error) {
+	return kind.(string), nil
+}
+
+func (p *parser) callonDiagramDecl1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onDiagramDecl1(stack["kind"])
+}
+
+func (c *current) onDiagramType1() (any, error) {
+	return string(c.text), nil
+}
+
+func (p *parser) callonDiagramType1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onDiagramType1()
+}
+
+func (c *current) onLine1(stmt any) (any, error) {
+	return stmt, nil
+}
+
+func (p *parser) callonLine1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onLine1(stack["stmt"])
+}
+
+func (c *current) onComment1() (any, error) {
+	return Comment{Type: "comment", Text: string(c.text)[1:]}, nil
+}
+
+func (p *parser) callonComment1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onComment1()
+}
+
+func (c *current) onIdentStmt1(id, tail any) (any, error) {
+	t := tail.(identTail)
+	if t.isNode {
+		return NodeDef{Type: "node", ID: id.(string), Label: *t.label}, nil
+	}
+	return EdgeDef{
+		Type:  "edge",
+		From:  id.(string),
+		To:    t.to,
+		Arrow: t.arrow,
+		Label: t.label,
+		Style: t.style,
+	}, nil
+}
+
+func (p *parser) callonIdentStmt1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onIdentStmt1(stack["id"], stack["tail"])
+}
+
+func (c *current) onNodeTail1(label any) (any, error) {
+	s := label.(string)
+	return identTail{isNode: true, label: &s}, nil
+}
+
+func (p *parser) callonNodeTail1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onNodeTail1(stack["label"])
+}
+
+func (c *current) onEdgeTail1(arrow, to, label, style any) (any, error) {
+	return identTail{
+		arrow: arrow.(string),
+		to:    to.(string),
+		label: optionalString(label),
+		style: optionalString(style),
+	}, nil
+}
+
+func (p *parser) callonEdgeTail1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onEdgeTail1(stack["arrow"], stack["to"], stack["label"], stack["style"])
+}
+
+func (c *current) onQuotedEdge1(from, tail any) (any, error) {
+	t := tail.(identTail)
+	return EdgeDef{
+		Type:  "edge",
+		From:  from.(string),
+		To:    t.to,
+		Arrow: t.arrow,
+		Label: t.label,
+		Style: t.style,
+	}, nil
+}
+
+func (p *parser) callonQuotedEdge1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onQuotedEdge1(stack["from"], stack["tail"])
+}
+
+func (c *current) onArrow1() (any, error) {
+	return string(c.text), nil
+}
+
+func (p *parser) callonArrow1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onArrow1()
+}
+
+func (c *current) onLabel1(text any) (any, error) {
+	return text.(string), nil
+}
+
+func (p *parser) callonLabel1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onLabel1(stack["text"])
+}
+
+func (c *current) onStyle1(kind any) (any, error) {
+	return kind.(string), nil
+}
+
+func (p *parser) callonStyle1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onStyle1(stack["kind"])
+}
+
+func (c *current) onStyleType1() (any, error) {
+	return string(c.text), nil
+}
+
+func (p *parser) callonStyleType1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onStyleType1()
+}
+
+func (c *current) onQuotedLabel1(raw any) (any, error) {
+	return unescapeQuoted(raw.(string)), nil
+}
+
+func (p *parser) callonQuotedLabel1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onQuotedLabel1(stack["raw"])
+}
+
+func (c *current) onQuotedText1() (any, error) {
+	return string(c.text), nil
+}
+
+func (p *parser) callonQuotedText1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onQuotedText1()
+}
+
+func (c *current) onUnquotedLabel1() (any, error) {
+	return strings.TrimRight(string(c.text), " \t"), nil
+}
+
+func (p *parser) callonUnquotedLabel1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onUnquotedLabel1()
+}
+
+func (c *current) onIdentifier1() (any, error) {
+	return string(c.text), nil
+}
+
+func (p *parser) callonIdentifier1() (any, error) {
+	stack := p.vstack[len(p.vstack)-1]
+	_ = stack
+	return p.cur.onIdentifier1()
 }
 
 var (
@@ -659,62 +1091,6 @@ func Entrypoint(ruleName string) Option {
 	}
 }
 
-// Statistics adds a user provided Stats struct to the parser to allow
-// the user to process the results after the parsing has finished.
-// Also the key for the "no match" counter is set.
-//
-// Example usage:
-//
-//	input := "input"
-//	stats := Stats{}
-//	_, err := Parse("input-file", []byte(input), Statistics(&stats, "no match"))
-//	if err != nil {
-//	    log.Panicln(err)
-//	}
-//	b, err := json.MarshalIndent(stats.ChoiceAltCnt, "", "  ")
-//	if err != nil {
-//	    log.Panicln(err)
-//	}
-//	fmt.Println(string(b))
-func Statistics(stats *Stats, choiceNoMatch string) Option {
-	return func(p *parser) Option {
-		oldStats := p.Stats
-		p.Stats = stats
-		oldChoiceNoMatch := p.choiceNoMatch
-		p.choiceNoMatch = choiceNoMatch
-		if p.Stats.ChoiceAltCnt == nil {
-			p.Stats.ChoiceAltCnt = make(map[string]map[string]int)
-		}
-		return Statistics(oldStats, oldChoiceNoMatch)
-	}
-}
-
-// Debug creates an Option to set the debug flag to b. When set to true,
-// debugging information is printed to stdout while parsing.
-//
-// The default is false.
-func Debug(b bool) Option {
-	return func(p *parser) Option {
-		old := p.debug
-		p.debug = b
-		return Debug(old)
-	}
-}
-
-// Memoize creates an Option to set the memoize flag to b. When set to true,
-// the parser will cache all results so each expression is evaluated only
-// once. This guarantees linear parsing time even for pathological cases,
-// at the expense of more memory and slower times for typical cases.
-//
-// The default is false.
-func Memoize(b bool) Option {
-	return func(p *parser) Option {
-		old := p.memoize
-		p.memoize = b
-		return Memoize(old)
-	}
-}
-
 // AllowInvalidUTF8 creates an Option to allow invalid UTF-8 bytes.
 // Every invalid UTF-8 byte is treated as a utf8.RuneError (U+FFFD)
 // by character class matchers and is matched by the any matcher.
@@ -750,16 +1126,6 @@ func GlobalStore(key string, value any) Option {
 		old := p.cur.globalStore[key]
 		p.cur.globalStore[key] = value
 		return GlobalStore(key, old)
-	}
-}
-
-// InitState creates an Option to set a key to a certain value in
-// the global "state" store.
-func InitState(key string, value any) Option {
-	return func(p *parser) Option {
-		old := p.cur.state[key]
-		p.cur.state[key] = value
-		return InitState(key, old)
 	}
 }
 
@@ -814,11 +1180,6 @@ type savepoint struct {
 type current struct {
 	pos  position // start position of the match
 	text []byte   // raw text of the match
-
-	// state is a store for arbitrary key,value pairs that the user wants to be
-	// tied to the backtracking of the parser.
-	// This is always rolled back if a parsing rule fails.
-	state storeDict
 
 	// globalStore is a general store for the user to store arbitrary key-value
 	// pairs that they need to manage and that they do not want tied to the
@@ -894,11 +1255,6 @@ type (
 type ruleRefExpr struct {
 	pos  position
 	name string
-}
-
-type stateCodeExpr struct {
-	pos position
-	run func(*parser) error
 }
 
 type andCodeExpr struct {
@@ -1004,7 +1360,6 @@ func newParser(filename string, b []byte, opts ...Option) *parser {
 		pt:       savepoint{position: position{line: 1}},
 		recover:  true,
 		cur: current{
-			state:       make(storeDict),
 			globalStore: make(storeDict),
 		},
 		maxFailPos:      position{col: 1, line: 1},
@@ -1069,12 +1424,6 @@ type parser struct {
 
 	depth   int
 	recover bool
-	debug   bool
-
-	memoize bool
-	// memoization table for the packrat algorithm:
-	// map[offset in source] map[expression or rule] {value, match}
-	memo map[int]map[any]resultTuple
 
 	// rules table, maps the rule identifier to the rule node
 	rules map[string]*rule
@@ -1159,31 +1508,6 @@ func (p *parser) popRecovery() {
 	p.recoveryStack = p.recoveryStack[:len(p.recoveryStack)-1]
 }
 
-func (p *parser) print(prefix, s string) string {
-	if !p.debug {
-		return s
-	}
-
-	fmt.Printf("%s %d:%d:%d: %s [%#U]\n",
-		prefix, p.pt.line, p.pt.col, p.pt.offset, s, p.pt.rn)
-	return s
-}
-
-func (p *parser) printIndent(mark string, s string) string {
-	return p.print(strings.Repeat(" ", p.depth)+mark, s)
-}
-
-func (p *parser) in(s string) string {
-	res := p.printIndent(">", s)
-	p.depth++
-	return res
-}
-
-func (p *parser) out(s string) string {
-	p.depth--
-	return p.printIndent("<", s)
-}
-
 func (p *parser) addErr(err error) {
 	p.addErrAt(err, p.pt.position, []string{})
 }
@@ -1252,91 +1576,15 @@ func (p *parser) read() {
 
 // restore parser position to the savepoint pt.
 func (p *parser) restore(pt savepoint) {
-	if p.debug {
-		defer p.out(p.in("restore"))
-	}
 	if pt.offset == p.pt.offset {
 		return
 	}
 	p.pt = pt
 }
 
-// Cloner is implemented by any value that has a Clone method, which returns a
-// copy of the value. This is mainly used for types which are not passed by
-// value (e.g map, slice, chan) or structs that contain such types.
-//
-// This is used in conjunction with the global state feature to create proper
-// copies of the state to allow the parser to properly restore the state in
-// the case of backtracking.
-type Cloner interface {
-	Clone() any
-}
-
-var statePool = &sync.Pool{
-	New: func() any { return make(storeDict) },
-}
-
-func (sd storeDict) Discard() {
-	for k := range sd {
-		delete(sd, k)
-	}
-	statePool.Put(sd)
-}
-
-// clone and return parser current state.
-func (p *parser) cloneState() storeDict {
-	if p.debug {
-		defer p.out(p.in("cloneState"))
-	}
-
-	state := statePool.Get().(storeDict)
-	for k, v := range p.cur.state {
-		if c, ok := v.(Cloner); ok {
-			state[k] = c.Clone()
-		} else {
-			state[k] = v
-		}
-	}
-	return state
-}
-
-// restore parser current state to the state storeDict.
-// every restoreState should applied only one time for every cloned state
-func (p *parser) restoreState(state storeDict) {
-	if p.debug {
-		defer p.out(p.in("restoreState"))
-	}
-	p.cur.state.Discard()
-	p.cur.state = state
-}
-
 // get the slice of bytes from the savepoint start to the current position.
 func (p *parser) sliceFrom(start savepoint) []byte {
 	return p.data[start.position.offset:p.pt.position.offset]
-}
-
-func (p *parser) getMemoized(node any) (resultTuple, bool) {
-	if len(p.memo) == 0 {
-		return resultTuple{}, false
-	}
-	m := p.memo[p.pt.offset]
-	if len(m) == 0 {
-		return resultTuple{}, false
-	}
-	res, ok := m[node]
-	return res, ok
-}
-
-func (p *parser) setMemoized(pt savepoint, node any, tuple resultTuple) {
-	if p.memo == nil {
-		p.memo = make(map[int]map[any]resultTuple)
-	}
-	m := p.memo[pt.offset]
-	if m == nil {
-		m = make(map[any]resultTuple)
-		p.memo[pt.offset] = m
-	}
-	m[node] = tuple
 }
 
 func (p *parser) buildRulesTable(g *grammar) {
@@ -1360,9 +1608,6 @@ func (p *parser) parse(g *grammar) (val any, err error) {
 		// and return the panic as an error.
 		defer func() {
 			if e := recover(); e != nil {
-				if p.debug {
-					defer p.out(p.in("panic handler"))
-				}
 				val = nil
 				switch e := e.(type) {
 				case error:
@@ -1423,39 +1668,14 @@ func listJoin(list []string, sep string, lastSep string) string {
 	}
 }
 
-func (p *parser) parseRuleMemoize(rule *rule) (any, bool) {
-	res, ok := p.getMemoized(rule)
-	if ok {
-		p.restore(res.end)
-		return res.v, res.b
-	}
-
-	startMark := p.pt
-	val, ok := p.parseRule(rule)
-	p.setMemoized(startMark, rule, resultTuple{val, ok, p.pt})
-
-	return val, ok
-}
-
 func (p *parser) parseRuleWrap(rule *rule) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseRule " + rule.name))
-	}
 	var (
-		val       any
-		ok        bool
-		startMark = p.pt
+		val any
+		ok  bool
 	)
 
-	if p.memoize {
-		val, ok = p.parseRuleMemoize(rule)
-	} else {
-		val, ok = p.parseRule(rule)
-	}
+	val, ok = p.parseRule(rule)
 
-	if ok && p.debug {
-		p.printIndent("MATCH", string(p.sliceFrom(startMark)))
-	}
 	return val, ok
 }
 
@@ -1469,22 +1689,8 @@ func (p *parser) parseRule(rule *rule) (any, bool) {
 }
 
 func (p *parser) parseExprWrap(expr any) (any, bool) {
-	var pt savepoint
-
-	if p.memoize {
-		res, ok := p.getMemoized(expr)
-		if ok {
-			p.restore(res.end)
-			return res.v, res.b
-		}
-		pt = p.pt
-	}
-
 	val, ok := p.parseExpr(expr)
 
-	if p.memoize {
-		p.setMemoized(pt, expr, resultTuple{val, ok, p.pt})
-	}
 	return val, ok
 }
 
@@ -1525,8 +1731,6 @@ func (p *parser) parseExpr(expr any) (any, bool) {
 		val, ok = p.parseRuleRefExpr(expr)
 	case *seqExpr:
 		val, ok = p.parseSeqExpr(expr)
-	case *stateCodeExpr:
-		val, ok = p.parseStateCodeExpr(expr)
 	case *throwExpr:
 		val, ok = p.parseThrowExpr(expr)
 	case *zeroOrMoreExpr:
@@ -1540,67 +1744,42 @@ func (p *parser) parseExpr(expr any) (any, bool) {
 }
 
 func (p *parser) parseActionExpr(act *actionExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseActionExpr"))
-	}
-
 	start := p.pt
 	val, ok := p.parseExprWrap(act.expr)
 	if ok {
 		p.cur.pos = start.position
 		p.cur.text = p.sliceFrom(start)
-		state := p.cloneState()
 		actVal, err := act.run(p)
 		if err != nil {
 			p.addErrAt(err, start.position, []string{})
 		}
-		p.restoreState(state)
 
 		val = actVal
-	}
-	if ok && p.debug {
-		p.printIndent("MATCH", string(p.sliceFrom(start)))
 	}
 	return val, ok
 }
 
 func (p *parser) parseAndCodeExpr(and *andCodeExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseAndCodeExpr"))
-	}
-
-	state := p.cloneState()
 
 	ok, err := and.run(p)
 	if err != nil {
 		p.addErr(err)
 	}
-	p.restoreState(state)
 
 	return nil, ok
 }
 
 func (p *parser) parseAndExpr(and *andExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseAndExpr"))
-	}
-
 	pt := p.pt
-	state := p.cloneState()
 	p.pushV()
 	_, ok := p.parseExprWrap(and.expr)
 	p.popV()
-	p.restoreState(state)
 	p.restore(pt)
 
 	return nil, ok
 }
 
 func (p *parser) parseAnyMatcher(any *anyMatcher) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseAnyMatcher"))
-	}
-
 	if p.pt.rn == utf8.RuneError && p.pt.w == 0 {
 		// EOF - see utf8.DecodeRune
 		p.failAt(false, p.pt.position, ".")
@@ -1613,12 +1792,18 @@ func (p *parser) parseAnyMatcher(any *anyMatcher) (any, bool) {
 }
 
 func (p *parser) parseCharClassMatcher(chr *charClassMatcher) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseCharClassMatcher"))
-	}
-
 	cur := p.pt.rn
 	start := p.pt
+
+	if cur < 128 {
+		if chr.basicLatinChars[cur] != chr.inverted {
+			p.read()
+			p.failAt(true, start.position, chr.val)
+			return p.sliceFrom(start), true
+		}
+		p.failAt(false, start.position, chr.val)
+		return nil, false
+	}
 
 	// can't match EOF
 	if cur == utf8.RuneError && p.pt.w == 0 { // see utf8.DecodeRune
@@ -1678,50 +1863,23 @@ func (p *parser) parseCharClassMatcher(chr *charClassMatcher) (any, bool) {
 	return nil, false
 }
 
-func (p *parser) incChoiceAltCnt(ch *choiceExpr, altI int) {
-	choiceIdent := fmt.Sprintf("%s %d:%d", p.rstack[len(p.rstack)-1].name, ch.pos.line, ch.pos.col)
-	m := p.ChoiceAltCnt[choiceIdent]
-	if m == nil {
-		m = make(map[string]int)
-		p.ChoiceAltCnt[choiceIdent] = m
-	}
-	// We increment altI by 1, so the keys do not start at 0
-	alt := strconv.Itoa(altI + 1)
-	if altI == choiceNoMatch {
-		alt = p.choiceNoMatch
-	}
-	m[alt]++
-}
-
 func (p *parser) parseChoiceExpr(ch *choiceExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseChoiceExpr"))
-	}
 
 	for altI, alt := range ch.alternatives {
 		// dummy assignment to prevent compile error if optimized
 		_ = altI
 
-		state := p.cloneState()
-
 		p.pushV()
 		val, ok := p.parseExprWrap(alt)
 		p.popV()
 		if ok {
-			p.incChoiceAltCnt(ch, altI)
 			return val, ok
 		}
-		p.restoreState(state)
 	}
-	p.incChoiceAltCnt(ch, choiceNoMatch)
 	return nil, false
 }
 
 func (p *parser) parseLabeledExpr(lab *labeledExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseLabeledExpr"))
-	}
-
 	p.pushV()
 	val, ok := p.parseExprWrap(lab.expr)
 	p.popV()
@@ -1733,10 +1891,6 @@ func (p *parser) parseLabeledExpr(lab *labeledExpr) (any, bool) {
 }
 
 func (p *parser) parseLitMatcher(lit *litMatcher) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseLitMatcher"))
-	}
-
 	start := p.pt
 	for _, want := range lit.val {
 		cur := p.pt.rn
@@ -1755,44 +1909,27 @@ func (p *parser) parseLitMatcher(lit *litMatcher) (any, bool) {
 }
 
 func (p *parser) parseNotCodeExpr(not *notCodeExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseNotCodeExpr"))
-	}
-
-	state := p.cloneState()
-
 	ok, err := not.run(p)
 	if err != nil {
 		p.addErr(err)
 	}
-	p.restoreState(state)
 
 	return nil, !ok
 }
 
 func (p *parser) parseNotExpr(not *notExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseNotExpr"))
-	}
-
 	pt := p.pt
-	state := p.cloneState()
 	p.pushV()
 	p.maxFailInvertExpected = !p.maxFailInvertExpected
 	_, ok := p.parseExprWrap(not.expr)
 	p.maxFailInvertExpected = !p.maxFailInvertExpected
 	p.popV()
-	p.restoreState(state)
 	p.restore(pt)
 
 	return nil, !ok
 }
 
 func (p *parser) parseOneOrMoreExpr(expr *oneOrMoreExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseOneOrMoreExpr"))
-	}
-
 	var vals []any
 
 	for {
@@ -1811,9 +1948,6 @@ func (p *parser) parseOneOrMoreExpr(expr *oneOrMoreExpr) (any, bool) {
 }
 
 func (p *parser) parseRecoveryExpr(recover *recoveryExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseRecoveryExpr (" + strings.Join(recover.failureLabel, ",") + ")"))
-	}
 
 	p.pushRecovery(recover.failureLabel, recover.recoverExpr)
 	val, ok := p.parseExprWrap(recover.expr)
@@ -1823,10 +1957,6 @@ func (p *parser) parseRecoveryExpr(recover *recoveryExpr) (any, bool) {
 }
 
 func (p *parser) parseRuleRefExpr(ref *ruleRefExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseRuleRefExpr " + ref.name))
-	}
-
 	if ref.name == "" {
 		panic(fmt.Sprintf("%s: invalid rule: missing name", ref.pos))
 	}
@@ -1840,18 +1970,12 @@ func (p *parser) parseRuleRefExpr(ref *ruleRefExpr) (any, bool) {
 }
 
 func (p *parser) parseSeqExpr(seq *seqExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseSeqExpr"))
-	}
-
 	vals := make([]any, 0, len(seq.exprs))
 
 	pt := p.pt
-	state := p.cloneState()
 	for _, expr := range seq.exprs {
 		val, ok := p.parseExprWrap(expr)
 		if !ok {
-			p.restoreState(state)
 			p.restore(pt)
 			return nil, false
 		}
@@ -1860,22 +1984,7 @@ func (p *parser) parseSeqExpr(seq *seqExpr) (any, bool) {
 	return vals, true
 }
 
-func (p *parser) parseStateCodeExpr(state *stateCodeExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseStateCodeExpr"))
-	}
-
-	err := state.run(p)
-	if err != nil {
-		p.addErr(err)
-	}
-	return nil, true
-}
-
 func (p *parser) parseThrowExpr(expr *throwExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseThrowExpr"))
-	}
 
 	for i := len(p.recoveryStack) - 1; i >= 0; i-- {
 		if recoverExpr, ok := p.recoveryStack[i][expr.label]; ok {
@@ -1889,10 +1998,6 @@ func (p *parser) parseThrowExpr(expr *throwExpr) (any, bool) {
 }
 
 func (p *parser) parseZeroOrMoreExpr(expr *zeroOrMoreExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseZeroOrMoreExpr"))
-	}
-
 	var vals []any
 
 	for {
@@ -1907,13 +2012,24 @@ func (p *parser) parseZeroOrMoreExpr(expr *zeroOrMoreExpr) (any, bool) {
 }
 
 func (p *parser) parseZeroOrOneExpr(expr *zeroOrOneExpr) (any, bool) {
-	if p.debug {
-		defer p.out(p.in("parseZeroOrOneExpr"))
-	}
-
 	p.pushV()
 	val, _ := p.parseExprWrap(expr.expr)
 	p.popV()
 	// whether it matched or not, consider it a match
 	return val, true
+}
+
+func rangeTable(class string) *unicode.RangeTable {
+	if rt, ok := unicode.Categories[class]; ok {
+		return rt
+	}
+	if rt, ok := unicode.Properties[class]; ok {
+		return rt
+	}
+	if rt, ok := unicode.Scripts[class]; ok {
+		return rt
+	}
+
+	// cannot happen
+	panic(fmt.Sprintf("invalid Unicode class: %s", class))
 }

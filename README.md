@@ -73,7 +73,7 @@ dev -> test : next [info]
 |-----------|---------------|
 | Grammar | .peg PEG grammar |
 | Go Parser | [Pigeon](https://github.com/mna/pigeon) |
-| JS Parser | [Peggy](https://github.com/pegjs/pegjs) |
+| JS Parser | [Peggy](https://peggyjs.org/) |
 | Rendering | SVG, ASCII, PNG |
 | Playground | TypeScript + D3 |
 | Editor Plugin | VSCode + LSP |

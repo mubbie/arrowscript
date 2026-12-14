@@ -1,39 +1,131 @@
-File        = _ DiagramDecl _ (NL Statement* LastLine?)? !.
+{{
+function unescapeQuoted(raw) {
+  if (!raw.includes("\\")) {
+    return raw;
+  }
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === "\\" && i + 1 < raw.length && (raw[i + 1] === "\"" || raw[i + 1] === "\\")) {
+      i++;
+      out += raw[i];
+    } else {
+      out += raw[i];
+    }
+  }
+  return out;
+}
+}}
 
-DiagramDecl = "diagram:" _ DiagramType
+File = "\uFEFF"? leading:LeadingLine* _ decl:DiagramDecl _ rest:RestLine* !. {
+  const statements = [];
+  for (const item of leading) {
+    if (item !== null) {
+      statements.push(item);
+    }
+  }
+  for (const item of rest) {
+    if (item !== null) {
+      statements.push(item);
+    }
+  }
+  return { type: "diagram", diagramType: decl, statements };
+}
+
+LeadingLine = _ comment:Comment? _ NL {
+  return comment;
+}
+
+RestLine = NL line:Line {
+  return line;
+}
+
+DiagramDecl = "diagram:" _ kind:DiagramType {
+  return kind;
+}
 
 DiagramType = "flow" / "tree" / "sequence"
 
-Statement   = LastLine NL
+Line = _ stmt:Statement? _ {
+  return stmt;
+}
 
-LastLine    = _ (Comment / NodeDef / EdgeDef)? _
+Statement = Comment / IdentStmt / QuotedEdge
 
-Comment     = "#" (!NL .)*
+Comment = "#" text:$[^\r\n]* {
+  return { type: "comment", text };
+}
 
-NodeDef     = Identifier _ "=" _ QuotedLabel
+IdentStmt = id:Identifier _ tail:IdentTail {
+  if (tail.isNode) {
+    return { type: "node", id, label: tail.label };
+  }
+  return {
+    type: "edge",
+    from: id,
+    to: tail.to,
+    arrow: tail.arrow,
+    label: tail.label,
+    style: tail.style,
+  };
+}
 
-EdgeDef     = NodeRef _ Arrow _ NodeRef Label? Style?
+IdentTail = NodeTail / EdgeTail
 
-NodeRef     = Identifier / QuotedLabel
+NodeTail = "=" _ label:QuotedLabel {
+  return { isNode: true, label };
+}
 
-Arrow       = "->" / "<->"
+EdgeTail = arrow:Arrow _ to:NodeRef _ label:Label? style:Style? {
+  return {
+    isNode: false,
+    arrow,
+    to,
+    label: label ?? null,
+    style: style ?? null,
+  };
+}
 
-Label       = _ ":" _ LabelText
+QuotedEdge = from:QuotedLabel _ tail:EdgeTail {
+  return {
+    type: "edge",
+    from,
+    to: tail.to,
+    arrow: tail.arrow,
+    label: tail.label,
+    style: tail.style,
+  };
+}
 
-Style       = _ "[" StyleType "]"
+NodeRef = Identifier / QuotedLabel
 
-StyleType   = "success" / "danger" / "warning" / "info" / "loop"
+Arrow = "->" / "<->"
 
-QuotedLabel = "\"" QuotedText "\""
+Label = ":" _ text:LabelText _ {
+  return text;
+}
 
-QuotedText  = (Escape / (!("\"" / NL) .))*
+Style = "[" kind:StyleType "]" _ {
+  return kind;
+}
 
-Escape      = "\\\""
+StyleType = "success" / "danger" / "warning" / "info" / "loop"
 
-LabelText   = QuotedLabel / (!("[" / "\"" / NL) .)+
+QuotedLabel = "\"" raw:$QuotedText "\"" {
+  return unescapeQuoted(raw);
+}
 
-Identifier  = [a-zA-Z_] [a-zA-Z0-9_]*
+QuotedText = (Escape / [^"\\\r\n]+ / "\\")*
 
-_           = [ \t]*
+Escape = "\\\\" / "\\\""
 
-NL          = "\r\n" / "\n"
+LabelText = QuotedLabel / UnquotedLabel
+
+UnquotedLabel = raw:$[^["\r\n]+ {
+  return raw.replace(/[ \t]+$/, "");
+}
+
+Identifier = $([\p{L}_]u [\p{L}\p{N}_]u*)
+
+_ = [ \t]*
+
+NL = "\r\n" / "\n"
