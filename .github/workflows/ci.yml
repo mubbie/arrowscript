@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Generated parsers match the grammars
+        run: |
+          npm run generate
+          git diff --exit-code
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: npm run typecheck
+      # Includes the Go/JS differential test.
+      - run: npm test
