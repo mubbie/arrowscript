@@ -51,7 +51,7 @@ Line = _ stmt:Statement? _ {
 
 Statement = Comment / IdentStmt / QuotedEdge
 
-Comment = "#" text:$[^\r\n]* {
+Comment = "#" text:$(([^\r\n]+ / "\r"+ !"\n")*) {
   return { type: "comment", text };
 }
 
@@ -114,18 +114,18 @@ QuotedLabel = "\"" raw:$QuotedText "\"" {
   return unescapeQuoted(raw);
 }
 
-QuotedText = (Escape / [^"\\\r\n]+ / "\\")*
+QuotedText = (Escape / [^"\\\r\n]+ / "\r"+ !"\n" / "\\")*
 
 Escape = "\\\\" / "\\\""
 
 LabelText = QuotedLabel / UnquotedLabel
 
-UnquotedLabel = raw:$[^["\r\n]+ {
+UnquotedLabel = raw:$(([^["\r\n]+ / "\r"+ !"\n")+) {
   return raw.replace(/[ \t]+$/, "");
 }
 
-Identifier = $([\p{L}_]u [\p{L}\p{N}_]u*)
+Identifier = $([\p{L}\p{Nl}_]u [\p{L}\p{M}\p{N}\p{Pc}_]u*)
 
 _ = [ \t]*
 
-NL = "\r\n" / "\n"
+NL = "\r"* "\n"

@@ -26,8 +26,19 @@ function generateCorpus() {
     'diagram: flow\n',
     'diagram: flow\r\n',
     'diagram: flow\r',
+    'diagram: flow\r\r\n',
+    'diagram: flow\ra -> b',
+    'diagram: flow\r\r\na -> b : note\r\r\n',
+    'diagram: flow\na -> b : note \r\r\n',
+    'diagram: flow\na -> b : note\rmore\n',
+    'diagram: flow\na -> b : note\r [info]\r\r\n',
+    'diagram: flow\na -> b : note\r',
+    'diagram: flow\na -> b : \r\r\n',
+    'diagram: flow\na -> b : \r\n',
+    'diagram: flow\na -> b : \r',
     '\uFEFFdiagram: flow\n',
     '\uFEFF\n# header\r\n\ndiagram: sequence\na -> b',
+    '\r\r\n# leading\r\r\ndiagram: flow\r\r\na -> b\r\r\n',
     'diagram: flow\n\uFEFFa -> b',
     'diagram: flow\na ->\n',
     'diagram: flow\na = "unclosed\n',
@@ -37,9 +48,23 @@ function generateCorpus() {
     'diagram: flow\na = "foo\\"',
     'diagram: flow\na = "foo\\',
     'diagram: flow\na = "a\rb"',
+    'diagram: flow\na = "a\r\rb"\r\r\n',
+    'diagram: flow\na = "a\r"',
+    'diagram: flow\na = "a\r\nb"',
+    'diagram: flow\na = "a\r\r\nb"',
     'diagram: flow\n# a\rb',
+    'diagram: flow\n# a\rb\r\r\n',
+    'diagram: flow\n# a\r',
     'diagram: flow\na -> b : "héllo 🏹" [oops]',
     'diagram: flow\ncafé -> 日本語 : "🏹" [info]',
+    'diagram: flow\ncafe\u0301 = "NFD Café"\ncafe\u0301 -> नमस्ते : हिन्दी [info]',
+    'diagram: flow\nनमस्ते -> สวัสดี : กิ่ง [success]',
+    'diagram: flow\nمَرْحَبًا <-> العَرَبِيَّة : سلام [warning]',
+    'diagram: flow\n\u1112\u1161\u11AB\u1100\u1173\u11AF -> \u1100\u1161\u302E : jamo [loop]',
+    'diagram: flow\nⅠ_1 -> a‿b',
+    'diagram: flow\n\u0301a -> b',
+    'diagram: flow\ncafe\u0301 -> b [oops]',
+    'diagram: flow\nनमस्ते -> b [oops]',
     'diagram: flow\n𝐀_1 <-> α : label   [success]',
     'diagram: flow\n"" -> "" : "" [loop]',
     'diagram: flow\n#',
@@ -58,12 +83,27 @@ function generateCorpus() {
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
   const styles = ['success', 'danger', 'warning', 'info', 'loop'];
-  const ids = ['start', 'node_1', 'café', 'α', '日本語', '𝐀_1', '_'];
-  const quoted = ['""', '"hello"', '"a\\"b"', '"a\\\\"', '"a\\\\\\"b"', '"C:\\path"', '"héllo 🏹\\t"'];
+  const ids = [
+    'start',
+    'node_1',
+    'café',
+    'cafe\u0301',
+    'α',
+    '日本語',
+    'नमस्ते',
+    'สวัสดี',
+    'مَرْحَبًا',
+    '\u1112\u1161\u11AB\u1100\u1173\u11AF',
+    'Ⅰ_1',
+    'a‿b',
+    '𝐀_1',
+    '_',
+  ];
+  const quoted = ['""', '"hello"', '"a\\"b"', '"a\\\\"', '"a\\\\\\"b"', '"C:\\path"', '"héllo 🏹\\t"', '"a\rb"'];
 
   // 400 structured valid diagrams
   for (let i = 0; i < 400; i++) {
-    const nl = pick(['\n', '\r\n']);
+    const nl = pick(['\n', '\r\n', '\r\r\n']);
     let s = rand() < 0.25 ? '\uFEFF' : '';
     if (rand() < 0.35) s += '# header 🏹' + nl + nl;
     s += 'diagram: ' + pick(['flow', 'tree', 'sequence']);
@@ -72,14 +112,14 @@ function generateCorpus() {
       s += nl;
       const kind = Math.floor(rand() * 5);
       if (kind === 0) s += ' \t ';
-      else if (kind === 1) s += '# ' + pick(['', 'note', '🏹 日本語']);
+      else if (kind === 1) s += '# ' + pick(['', 'note', '🏹 日本語', 'a\rb']);
       else if (kind === 2) s += pick(ids) + ' = ' + pick(quoted);
       else {
         const from = rand() < 0.5 ? pick(ids) : pick(quoted);
         const to = rand() < 0.5 ? pick(ids) : pick(quoted);
         s += `${from} ${pick(['->', '<->'])} ${to}`;
         if (rand() < 0.6) {
-          s += ' : ' + (rand() < 0.5 ? pick(quoted) : pick(['begin', 'retry 🏹', 'a : b', 'café   ']));
+          s += ' : ' + (rand() < 0.5 ? pick(quoted) : pick(['begin', 'retry 🏹', 'a : b', 'café   ', 'note\rmore']));
         }
         if (rand() < 0.5) s += ' [' + pick(styles) + ']';
       }
@@ -90,10 +130,11 @@ function generateCorpus() {
 
   // 800 chaotic/adversarial inputs
   const tokens = [
-    'diagram:', 'flow', 'tree', 'sequence', ' ', '\t', '\n', '\r\n', '\r',
+    'diagram:', 'flow', 'tree', 'sequence', ' ', '\t', '\n', '\r\n', '\r\r\n', '\r',
     '#', '=', '->', '<->', ':', '[', ']', 'success', 'danger', 'warning',
     'info', 'loop', '"', '\\"', '\\\\', '\\', 'a', '_', '0', 'foo_1',
-    '\uFEFF', 'α', '日本語', '𝐀', '🏹', '\x00', '!', '""', 'a -> b', 'a = "b"',
+    '\uFEFF', 'α', '日本語', 'cafe\u0301', 'नमस्ते', 'สวัสดี', 'مَرْحَبًا', '\u0301a',
+    '𝐀', '🏹', '\x00', '!', '""', 'a -> b', 'a = "b"',
   ];
   for (let i = 0; i < 800; i++) {
     let s = '';

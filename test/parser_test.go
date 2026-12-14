@@ -80,19 +80,79 @@ func TestPathologicalAndEdgeCases(t *testing.T) {
 			},
 		},
 		{
-			name:  "unicode identifiers including astral letters",
-			input: "diagram: flow\ncafé = \"Café\"\n日本語_1 = \"テスト\"\nα -> β : \"héllo 🏹\" [info]\n𝐀_1 <-> 日本語_1 : ok [loop]",
+			name:  "unicode identifiers including astral letters and combining marks",
+			input: "diagram: flow\ncafé = \"Café\"\ncafe\u0301 = \"NFD Café\"\n日本語_1 = \"テスト\"\nनमस्ते = \"Devanagari\"\nสวัสดี = \"Thai\"\nمَرْحَبًا = \"Arabic\"\n\u1112\u1161\u11ab\u1100\u1173\u11af = \"Hangul Jamo\"\nα -> β : \"héllo 🏹\" [info]\n𝐀_1 <-> 日本語_1 : ok [loop]\nनमस्ते -> สวัสดี : हिन्दी [success]\nمَرْحَبًا <-> \u1112\u1161\u11ab\u1100\u1173\u11af\nⅠ_1 -> a‿b",
 			check: func(t *testing.T, d *parser.Diagram) {
-				if len(d.Statements) != 4 {
-					t.Fatalf("expected 4 statements, got %d", len(d.Statements))
+				if len(d.Statements) != 12 {
+					t.Fatalf("expected 12 statements, got %d", len(d.Statements))
 				}
 				n := d.Statements[0].(parser.NodeDef)
 				if n.ID != "café" || n.Label != "Café" {
 					t.Fatalf("unexpected node: %+v", n)
 				}
-				e := d.Statements[2].(parser.EdgeDef)
+				nfd := d.Statements[1].(parser.NodeDef)
+				if nfd.ID != "cafe\u0301" || nfd.Label != "NFD Café" {
+					t.Fatalf("unexpected NFD node: %+v", nfd)
+				}
+				dev := d.Statements[3].(parser.NodeDef)
+				if dev.ID != "नमस्ते" {
+					t.Fatalf("unexpected Devanagari node: %+v", dev)
+				}
+				thai := d.Statements[4].(parser.NodeDef)
+				if thai.ID != "สวัสดี" {
+					t.Fatalf("unexpected Thai node: %+v", thai)
+				}
+				arab := d.Statements[5].(parser.NodeDef)
+				if arab.ID != "مَرْحَبًا" {
+					t.Fatalf("unexpected Arabic node: %+v", arab)
+				}
+				hangul := d.Statements[6].(parser.NodeDef)
+				if hangul.ID != "\u1112\u1161\u11ab\u1100\u1173\u11af" {
+					t.Fatalf("unexpected Hangul jamo node: %+v", hangul)
+				}
+				e := d.Statements[7].(parser.EdgeDef)
 				if e.From != "α" || e.To != "β" || e.Label == nil || *e.Label != "héllo 🏹" {
 					t.Fatalf("unexpected edge: %+v", e)
+				}
+				nlEdge := d.Statements[11].(parser.EdgeDef)
+				if nlEdge.From != "Ⅰ_1" || nlEdge.To != "a‿b" {
+					t.Fatalf("unexpected Nl/Pc edge: %+v", nlEdge)
+				}
+			},
+		},
+		{
+			name:  "doubled crlf line endings and bare cr in comments labels and strings",
+			input: "\r\r\n# leading\r\r\ndiagram: flow\r\r\na = \"a\rb\"\r\r\nb = \"a\r\rb\"\r\r\n# c\rd\r\r\na -> b : note\r\r\na -> b : note\rmore\r\r\na -> b : note\r [info]\r\r\n# eof\r",
+			check: func(t *testing.T, d *parser.Diagram) {
+				if len(d.Statements) != 8 {
+					t.Fatalf("expected 8 statements, got %d: %+v", len(d.Statements), d.Statements)
+				}
+				if got := d.Statements[0].(parser.Comment).Text; got != " leading" {
+					t.Fatalf("leading comment = %q, want %q", got, " leading")
+				}
+				if got := d.Statements[1].(parser.NodeDef).Label; got != "a\rb" {
+					t.Fatalf("node a label = %q, want %q", got, "a\rb")
+				}
+				if got := d.Statements[2].(parser.NodeDef).Label; got != "a\r\rb" {
+					t.Fatalf("node b label = %q, want %q", got, "a\r\rb")
+				}
+				if got := d.Statements[3].(parser.Comment).Text; got != " c\rd" {
+					t.Fatalf("comment = %q, want %q", got, " c\rd")
+				}
+				e1 := d.Statements[4].(parser.EdgeDef)
+				if e1.Label == nil || *e1.Label != "note" {
+					t.Fatalf("edge 1 label = %v, want note", e1.Label)
+				}
+				e2 := d.Statements[5].(parser.EdgeDef)
+				if e2.Label == nil || *e2.Label != "note\rmore" {
+					t.Fatalf("edge 2 label = %v, want note\\rmore", e2.Label)
+				}
+				e3 := d.Statements[6].(parser.EdgeDef)
+				if e3.Label == nil || *e3.Label != "note\r" || e3.Style == nil || *e3.Style != "info" {
+					t.Fatalf("edge 3 = %+v", e3)
+				}
+				if got := d.Statements[7].(parser.Comment).Text; got != " eof\r" {
+					t.Fatalf("eof comment = %q, want %q", got, " eof\r")
 				}
 			},
 		},
@@ -178,12 +238,17 @@ func TestErrorLocations(t *testing.T) {
 		{"unterminated trailing backslash", []byte("diagram: flow\na = \"foo\\"), 2, 10},
 		{"bad style after astral emoji", []byte("diagram: flow\na -> b : \"héllo 🏹\" [oops]"), 2, 21},
 		{"bad style after CRLF", []byte("diagram: flow\r\na -> b\r\na -> b [oops]"), 3, 9},
-		{"bare CR inside string", []byte("diagram: flow\na = \"a\rb\""), 2, 7},
-		{"bare CR inside comment", []byte("diagram: flow\n# a\rb"), 2, 4},
-		{"bare CR line ending", []byte("diagram: flow\ra -> b"), 1, 14},
+		{"bad style after doubled CRLF", []byte("diagram: flow\r\r\na -> b\r\r\na -> b [oops]"), 3, 9},
+		{"CRLF inside string", []byte("diagram: flow\na = \"a\r\nb\""), 2, 8},
+		{"doubled CRLF inside string", []byte("diagram: flow\na = \"a\r\r\nb\""), 2, 9},
+		{"bare CR line ending", []byte("diagram: flow\ra -> b"), 1, 15},
+		{"colon before doubled CRLF", []byte("diagram: flow\na -> b : \r\r\n"), 2, 12},
 		{"mid-file BOM", []byte("diagram: flow\n\ufeffa -> b"), 2, 1},
 		{"emoji identifier rejected", []byte("diagram: flow\n🏹 -> b"), 2, 1},
 		{"digit-leading identifier rejected", []byte("diagram: flow\n1a -> b"), 2, 1},
+		{"combining mark at start of identifier rejected", []byte("diagram: flow\n\u0301a -> b"), 2, 1},
+		{"bad style after NFD combining mark", []byte("diagram: flow\ncafe\u0301 -> b [oops]"), 2, 13},
+		{"bad style after Devanagari identifier", []byte("diagram: flow\nनमस्ते -> b [oops]"), 2, 14},
 		{"colon with only tabs before LF", []byte("diagram: flow\na -> b : \t\n"), 2, 11},
 		{"colon directly followed by style", []byte("diagram: flow\na -> b : [info]\n"), 2, 10},
 		{"invalid UTF-8 at start of comment", append([]byte("diagram: flow\n# "), bytes.Repeat([]byte{0xff}, 5000)...), 2, 3},
@@ -221,6 +286,10 @@ func TestLinearScalingAndPathologicalInputs(t *testing.T) {
 		"diagram: flow\n" + strings.Repeat("a", 100000) + "!",
 		"diagram: flow\na = \"" + strings.Repeat("x", 100000) + "\"",
 		"diagram: flow\na -> b" + strings.Repeat(" ", 100000) + "\n",
+		"diagram: flow\n# " + strings.Repeat("\r", 50000) + "\n",
+		"diagram: flow\na = \"" + strings.Repeat("\r", 50000) + "\n\"",
+		"diagram: flow\na -> b : " + strings.Repeat("\r", 50000) + "\n",
+		"diagram: flow\n" + strings.Repeat("\r", 50000) + "a -> b",
 	}
 	for i, h := range hostile {
 		t0 := time.Now()
@@ -294,6 +363,8 @@ func FuzzParseDiagram(f *testing.F) {
 		"diagram: flow\na -> b [oops]",
 		"diagram: flow\n\"quoted\" -> \"target\" : \"text\" [danger]",
 		"diagram: flow\n# \xff\xfe",
+		"diagram: flow\r\r\na -> b : note\r\r\n# c\rd\r\r\na = \"a\rb\"\r\r\n",
+		"diagram: flow\ncafe\u0301 -> नमस्ते : สวัสดี [info]\nمَرْحَبًا <-> \u1112\u1161\u11ab\u1100\u1173\u11af\nⅠ_1 -> a‿b\n",
 	}
 	for _, s := range seeds {
 		f.Add([]byte(s))

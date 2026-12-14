@@ -45,11 +45,20 @@ test('handles BOM, leading comments, unicode identifiers, escapes, tabs, and CRL
   assert.deepEqual(leading.statements[0], { type: 'comment', text: ' header' });
 
   const unicode = parseDiagram(
-    'diagram: flow\ncafé = "Café"\n日本語_1 = "テスト"\nα -> β : "héllo 🏹" [info]\n𝐀_1 <-> 日本語_1 : ok [loop]'
+    'diagram: flow\ncafé = "Café"\ncafe\u0301 = "NFD Café"\n日本語_1 = "テスト"\nनमस्ते = "Devanagari"\nสวัสดี = "Thai"\nمَرْحَبًا = "Arabic"\n\u1112\u1161\u11AB\u1100\u1173\u11AF = "Hangul Jamo"\nα -> β : "héllo 🏹" [info]\n𝐀_1 <-> 日本語_1 : ok [loop]\nनमस्ते -> สวัสดี : हिन्दी [success]\nمَرْحَبًا <-> \u1112\u1161\u11AB\u1100\u1173\u11AF\nⅠ_1 -> a‿b'
   );
-  assert.equal(unicode.statements.length, 4);
+  assert.equal(unicode.statements.length, 12);
   assert.deepEqual(unicode.statements[0], { type: 'node', id: 'café', label: 'Café' });
-  assert.deepEqual(unicode.statements[2], {
+  assert.deepEqual(unicode.statements[1], { type: 'node', id: 'cafe\u0301', label: 'NFD Café' });
+  assert.deepEqual(unicode.statements[3], { type: 'node', id: 'नमस्ते', label: 'Devanagari' });
+  assert.deepEqual(unicode.statements[4], { type: 'node', id: 'สวัสดี', label: 'Thai' });
+  assert.deepEqual(unicode.statements[5], { type: 'node', id: 'مَرْحَبًا', label: 'Arabic' });
+  assert.deepEqual(unicode.statements[6], {
+    type: 'node',
+    id: '\u1112\u1161\u11AB\u1100\u1173\u11AF',
+    label: 'Hangul Jamo',
+  });
+  assert.deepEqual(unicode.statements[7], {
     type: 'edge',
     from: 'α',
     to: 'β',
@@ -57,6 +66,37 @@ test('handles BOM, leading comments, unicode identifiers, escapes, tabs, and CRL
     label: 'héllo 🏹',
     style: 'info',
   });
+  assert.deepEqual(unicode.statements[9], {
+    type: 'edge',
+    from: 'नमस्ते',
+    to: 'สวัสดี',
+    arrow: '->',
+    label: 'हिन्दी',
+    style: 'success',
+  });
+  assert.deepEqual(unicode.statements[11], {
+    type: 'edge',
+    from: 'Ⅰ_1',
+    to: 'a‿b',
+    arrow: '->',
+    label: null,
+    style: null,
+  });
+
+  const crHandling = parseDiagram(
+    '\r\r\n# leading\r\r\ndiagram: flow\r\r\na = "a\rb"\r\r\nb = "a\r\rb"\r\r\n# c\rd\r\r\na -> b : note\r\r\na -> b : note\rmore\r\r\na -> b : note\r [info]\r\r\n# eof\r'
+  );
+  assert.equal(crHandling.diagramType, 'flow');
+  assert.deepEqual(crHandling.statements, [
+    { type: 'comment', text: ' leading' },
+    { type: 'node', id: 'a', label: 'a\rb' },
+    { type: 'node', id: 'b', label: 'a\r\rb' },
+    { type: 'comment', text: ' c\rd' },
+    { type: 'edge', from: 'a', to: 'b', arrow: '->', label: 'note', style: null },
+    { type: 'edge', from: 'a', to: 'b', arrow: '->', label: 'note\rmore', style: null },
+    { type: 'edge', from: 'a', to: 'b', arrow: '->', label: 'note\r', style: 'info' },
+    { type: 'comment', text: ' eof\r' },
+  ]);
 
   const escapes = parseDiagram(
     'diagram: flow\na = "foo\\\\"\nb = "a\\"b\\\\\\"c"\nc = "C:\\temp"\na -> b : "" [success]'
@@ -90,12 +130,17 @@ test('reports accurate 1-based line and Unicode column locations on errors', () 
     ['unterminated trailing backslash', 'diagram: flow\na = "foo\\', 2, 10],
     ['bad style after astral emoji', 'diagram: flow\na -> b : "héllo 🏹" [oops]', 2, 21],
     ['bad style after CRLF', 'diagram: flow\r\na -> b\r\na -> b [oops]', 3, 9],
-    ['bare CR inside string', 'diagram: flow\na = "a\rb"', 2, 7],
-    ['bare CR inside comment', 'diagram: flow\n# a\rb', 2, 4],
-    ['bare CR line ending', 'diagram: flow\ra -> b', 1, 14],
+    ['bad style after doubled CRLF', 'diagram: flow\r\r\na -> b\r\r\na -> b [oops]', 3, 9],
+    ['CRLF inside string', 'diagram: flow\na = "a\r\nb"', 2, 8],
+    ['doubled CRLF inside string', 'diagram: flow\na = "a\r\r\nb"', 2, 9],
+    ['bare CR line ending', 'diagram: flow\ra -> b', 1, 15],
+    ['colon before doubled CRLF', 'diagram: flow\na -> b : \r\r\n', 2, 12],
     ['mid-file BOM', 'diagram: flow\n\uFEFFa -> b', 2, 1],
     ['emoji identifier rejected', 'diagram: flow\n🏹 -> b', 2, 1],
     ['digit-leading identifier rejected', 'diagram: flow\n1a -> b', 2, 1],
+    ['combining mark at start of identifier rejected', 'diagram: flow\n\u0301a -> b', 2, 1],
+    ['bad style after NFD combining mark', 'diagram: flow\ncafe\u0301 -> b [oops]', 2, 13],
+    ['bad style after Devanagari identifier', 'diagram: flow\nनमस्ते -> b [oops]', 2, 14],
     ['colon with only tabs before LF', 'diagram: flow\na -> b : \t\n', 2, 11],
     ['colon directly followed by style', 'diagram: flow\na -> b : [info]\n', 2, 10],
     ['lone UTF-16 surrogate rejected', 'diagram: flow\n# \uD800bad', 2, 3],
@@ -127,6 +172,10 @@ test('pathological inputs and linear scaling', () => {
     'diagram: flow\n' + 'a'.repeat(100000) + '!',
     'diagram: flow\na = "' + 'x'.repeat(100000) + '"',
     'diagram: flow\na -> b' + ' '.repeat(100000) + '\n',
+    'diagram: flow\n# ' + '\r'.repeat(50000) + '\n',
+    'diagram: flow\na = "' + '\r'.repeat(50000) + '\n"',
+    'diagram: flow\na -> b : ' + '\r'.repeat(50000) + '\n',
+    'diagram: flow\n' + '\r'.repeat(50000) + 'a -> b',
   ];
   for (const input of hostile) {
     const t0 = performance.now();
