@@ -1,10 +1,12 @@
-File        = _ DiagramDecl NL Statement*
+File        = _ DiagramDecl _ (NL Statement* LastLine?)? !.
 
 DiagramDecl = "diagram:" _ DiagramType
 
 DiagramType = "flow" / "tree" / "sequence"
 
-Statement   = _ (Comment / NodeDef / EdgeDef)? _ NL
+Statement   = LastLine NL
+
+LastLine    = _ (Comment / NodeDef / EdgeDef)? _
 
 Comment     = "#" (!NL .)*
 
@@ -24,11 +26,11 @@ StyleType   = "success" / "danger" / "warning" / "info" / "loop"
 
 QuotedLabel = "\"" QuotedText "\""
 
-QuotedText  = (Escape / !["] .)*
+QuotedText  = (Escape / (!("\"" / NL) .))*
 
 Escape      = "\\\""
 
-LabelText   = (!["\n\r"] .)+
+LabelText   = QuotedLabel / (!("[" / "\"" / NL) .)+
 
 Identifier  = [a-zA-Z_] [a-zA-Z0-9_]*
 

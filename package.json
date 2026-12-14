@@ -1,5 +1,10 @@
 {
   "devDependencies": {
-    "peggy": "^4.2.0"
-  }
+    "peggy": "^5.1.1"
+  },
+  "scripts": {
+    "generate": "peggy --format es -o web/lib/src/parser.ts grammar/arrowscript.pegjs && go run github.com/mna/pigeon@v1.3.0 -o core/parser/parser.go grammar/arrowscript.peg",
+    "test": "node --test test/parser.test.mjs"
+  },
+  "type": "module"
 }
